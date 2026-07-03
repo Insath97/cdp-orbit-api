@@ -26,32 +26,42 @@ class UpdateProfileRequest extends FormRequest
     {
         $user = Auth::guard('api')->user();
         $userId = $user->id;
+
+        if ($user->user_type === 'admin') {
+            return [
+                'name' => 'sometimes|string|max:255',
+                'username' => 'sometimes|string|max:255|unique:users,username,' . $userId,
+                'email' => 'sometimes|email|max:255|unique:users,email,' . $userId,
+                'password' => 'sometimes|string|min:8|confirmed',
+                'password_confirmation' => 'required_with:password|string',
+            ];
+        }
+
         $employeeId = $user->employee_id ?? 'NULL';
 
         return [
-            // User general details
-            'name' => 'sometimes|string|max:255',
-            'email' => 'sometimes|email|max:255|unique:users,email,' . $userId . '|unique:employees,email,' . $employeeId,
-            
             // Password change
-            'current_password' => 'required_with:password|string',
             'password' => 'sometimes|string|min:8|confirmed',
+            'password_confirmation' => 'required_with:password|string',
 
-            // Staff specific validation (if user is staff)
+            // Staff specific validation (employees table fields)
             'f_name' => 'sometimes|string|max:255',
             'l_name' => 'sometimes|string|max:255',
-            'phone' => 'nullable|string',
-            'phone_primary' => 'sometimes|string',
-            'phone_secondary' => 'nullable|string',
+            'full_name' => 'sometimes|string|max:255',
+            'name_with_initials' => 'nullable|string|max:255',
+            'id_type' => 'nullable|in:nic,passport,driving_license,other',
+            'id_number' => 'sometimes|string|nullable|unique:employees,id_number,' . $employeeId,
+            'date_of_birth' => 'sometimes|date|nullable',
+            'email' => 'sometimes|email|max:255|unique:users,email,' . $userId . '|unique:employees,email,' . $employeeId,
+            'address_line_1' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'state' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255',
+            'postal_code' => 'nullable|string|max:255',
+            'phone_primary' => 'nullable|string|max:255',
+            'phone_secondary' => 'nullable|string|max:255',
             'have_whatsapp' => 'sometimes|boolean',
-            'whatsapp_number' => 'nullable|string',
-            'date_of_birth' => 'sometimes|date',
-            'address_line_1' => 'nullable|string',
-            'city' => 'nullable|string',
-            'state' => 'nullable|string',
-            'country' => 'nullable|string',
-            'postal_code' => 'nullable|string',
-            'name_with_initials' => 'nullable|string',
+            'whatsapp_number' => 'nullable|string|max:255',
         ];
     }
 

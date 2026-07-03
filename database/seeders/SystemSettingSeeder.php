@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\SystemSetting;
+use Illuminate\Database\Seeder;
 
 class SystemSettingSeeder extends Seeder
 {
@@ -12,9 +12,17 @@ class SystemSettingSeeder extends Seeder
      */
     public function run(): void
     {
-        SystemSetting::firstOrCreate(
-            ['key' => 'daily_lead_count_target'],
-            ['value' => '2']
-        );
+        $settings = [
+            'daily_lead_count_target' => '2',
+            'staff_password_change_limit' => '3',
+        ];
+
+        foreach ($settings as $key => $value) {
+            SystemSetting::firstOrCreate(
+                ['key' => $key],
+                ['value' => $value]
+            );
+        }
+
     }
 }

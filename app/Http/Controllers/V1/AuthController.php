@@ -3,19 +3,21 @@
 namespace App\Http\Controllers\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateProfileRequest;
+use App\Models\SystemSetting;
+use App\Models\User;
+use App\Traits\ActivityLogTrait;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
-use App\Http\Requests\UpdateProfileRequest;
-use App\Traits\ActivityLogTrait;
+use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
 {
     use ActivityLogTrait;
-      /**
+
+    /**
      * Admin Login
      * Only users with user_type = 'admin' can login here
      */
@@ -24,14 +26,14 @@ class AuthController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'login' => 'required|string',
-                'password' => 'required|string'
+                'password' => 'required|string',
             ]);
 
             if ($validator->fails()) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Validation failed',
-                    'errors' => $validator->errors()
+                    'errors' => $validator->errors(),
                 ], 422);
             }
 
@@ -44,17 +46,17 @@ class AuthController extends Controller
                 ->first();
 
             // Fallback: search employee by employee_code
-            if (!$user) {
+            if (! $user) {
                 $employee = \App\Models\Employee::where('employee_code', $loginVal)->first();
                 if ($employee) {
                     $user = User::where('employee_id', $employee->id)->first();
                 }
             }
 
-            if (!$user || !Hash::check($passwordVal, $user->password)) {
+            if (! $user || ! Hash::check($passwordVal, $user->password)) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Invalid credentials'
+                    'message' => 'Invalid credentials',
                 ], 401);
             }
 
@@ -63,19 +65,21 @@ class AuthController extends Controller
             $token = $guard->login($user);
             $user = auth('api')->user();
 
-            if (!$user->canLogin()) {
+            if (! $user->canLogin()) {
                 Auth::guard('api')->logout();
+
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Account is deactivated'
+                    'message' => 'Account is deactivated',
                 ], 401);
             }
 
-            if (!$user->roles()->exists()) {
+            if (! $user->roles()->exists()) {
                 Auth::guard('api')->logout();
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'No admin role assigned. Please contact Super Admin.'
+                    'message' => 'No admin role assigned. Please contact Super Admin.',
                 ], 403);
             }
 
@@ -116,14 +120,14 @@ class AuthController extends Controller
                     'user' => $user,
                     'auth_token' => $token,
                     'token_type' => 'bearer',
-                    'expires_in' => config('jwt.ttl') * 60
-                ]
+                    'expires_in' => config('jwt.ttl') * 60,
+                ],
             ], 200)->cookie($cookie);
         } catch (\Throwable $th) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to login',
-                'error' => $th->getMessage()
+                'error' => $th->getMessage(),
             ], 500);
         }
     }
@@ -142,13 +146,13 @@ class AuthController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Logout successful'
+                'message' => 'Logout successful',
             ], 200)->withCookie($cookie);
         } catch (\Throwable $th) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to logout',
-                'error' => $th->getMessage()
+                'error' => $th->getMessage(),
             ], 500);
         }
     }
@@ -161,12 +165,27 @@ class AuthController extends Controller
         try {
             $user = auth('api')->user();
 
-            $user->load(['roles' => function ($query) {
-                $query->select('id', 'name')
-                    ->with(['permissions' => function ($query) {
-                        $query->select('id', 'name');
-                    }]);
-            }]);
+            $relations = [
+                'roles' => function ($query) {
+                    $query->select('id', 'name')
+                        ->with(['permissions' => function ($query) {
+                            $query->select('id', 'name');
+                        }]);
+                },
+            ];
+
+            if ($user->user_type === 'staff') {
+                $relations = array_merge($relations, [
+                    'employee.designation',
+                    'employee.branch',
+                    'employee.department',
+                    'employee.zonal',
+                    'employee.region',
+                    'employee.province',
+                ]);
+            }
+
+            $user->load($relations);
 
             if ($user->relationLoaded('roles')) {
                 $user->roles->each->makeHidden(['pivot']);
@@ -181,14 +200,14 @@ class AuthController extends Controller
                 'status' => 'success',
                 'message' => 'User details fetched successfully',
                 'data' => [
-                    'user' => $user
-                ]
+                    'user' => $user,
+                ],
             ], 200);
         } catch (\Throwable $th) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to fetch user details',
-                'error' => $th->getMessage()
+                'error' => $th->getMessage(),
             ], 500);
         }
     }
@@ -207,87 +226,109 @@ class AuthController extends Controller
 
             // 1. Password Verification and Change
             if ($request->has('password')) {
-                if (!Hash::check($request->input('current_password'), $user->password)) {
-                    return response()->json([
-                        'message' => 'The provided current password does not match our records.',
-                        'errors' => [
-                            [
-                                'field' => 'current_password',
-                                'messages' => ['The provided current password does not match our records.']
-                            ]
-                        ]
-                    ], 422);
+                // Enforce password change limit for staff
+                if ($user->user_type === 'staff') {
+                    $limit = (int) SystemSetting::getValue('staff_password_change_limit', 3);
+                    if ($user->password_changes_count >= $limit) {
+                        return response()->json([
+                            'message' => "You have reached your maximum password update limit of {$limit} times.",
+                            'errors' => [
+                                [
+                                    'field' => 'password',
+                                    'messages' => ["You have reached your maximum password update limit of {$limit} times."],
+                                ],
+                            ],
+                        ], 422);
+                    }
+                    $userData['password_changes_count'] = $user->password_changes_count + 1;
                 }
+
                 $userData['password'] = Hash::make($request->input('password'));
             }
 
-            // 2. Email Verification and Change
-            if ($request->has('email')) {
-                $userData['email'] = $request->input('email');
-            }
-
-            // 3. Name Change
-            if ($request->has('name')) {
-                $userData['name'] = $request->input('name');
-            }
-
-            // 4. Handle Staff-Specific (Employee) Profile Fields
-            if ($user->user_type === 'staff') {
+            // 2. Handle updates based on user type
+            if ($user->user_type === 'admin') {
+                if ($request->has('name')) {
+                    $userData['name'] = $request->input('name');
+                }
+                if ($request->has('username')) {
+                    $userData['username'] = $request->input('username');
+                }
+                if ($request->has('email')) {
+                    $userData['email'] = $request->input('email');
+                }
+            } elseif ($user->user_type === 'staff') {
                 $employeeFields = [
                     'f_name',
                     'l_name',
-                    'phone',
-                    'phone_primary',
-                    'phone_secondary',
-                    'have_whatsapp',
-                    'whatsapp_number',
+                    'full_name',
+                    'name_with_initials',
+                    'id_type',
+                    'id_number',
                     'date_of_birth',
                     'address_line_1',
                     'city',
                     'state',
                     'country',
                     'postal_code',
-                    'name_with_initials'
+                    'phone_primary',
+                    'phone_secondary',
+                    'have_whatsapp',
+                    'whatsapp_number',
                 ];
 
                 $employeeData = array_intersect_key($validatedData, array_flip($employeeFields));
 
+                // Sync email
+                if ($request->has('email')) {
+                    $userData['email'] = $request->input('email');
+                    $employeeData['email'] = $request->input('email');
+                }
+
                 if ($user->employee) {
-                    // Update full_name if first or last name changes
-                    if (isset($employeeData['f_name']) || isset($employeeData['l_name'])) {
+                    // Update/Sync name
+                    if (isset($employeeData['full_name'])) {
+                        $userData['name'] = $employeeData['full_name'];
+                    } elseif (isset($employeeData['f_name']) || isset($employeeData['l_name'])) {
                         $fName = $employeeData['f_name'] ?? $user->employee->f_name;
                         $lName = $employeeData['l_name'] ?? $user->employee->l_name;
-                        $employeeData['full_name'] = trim($fName . ' ' . $lName);
-                        
-                        // Sync User model's name to the employee full name, unless user explicitly provided name
-                        if (!isset($userData['name'])) {
-                            $userData['name'] = $employeeData['full_name'];
-                        }
-                    }
-
-                    // Sync email if updated
-                    if (isset($userData['email'])) {
-                        $employeeData['email'] = $userData['email'];
+                        $employeeData['full_name'] = trim($fName.' '.$lName);
+                        $userData['name'] = $employeeData['full_name'];
                     }
 
                     $user->employee->update($employeeData);
                 }
             }
 
-            // 5. Update User model
-            if (!empty($userData)) {
+            // 3. Update User model
+            if (! empty($userData)) {
                 $user->update($userData);
             }
 
             $user->refresh();
 
             // Load same relationships as in the me() method
-            $user->load(['roles' => function ($query) {
-                $query->select('id', 'name')
-                    ->with(['permissions' => function ($query) {
-                        $query->select('id', 'name');
-                    }]);
-            }]);
+            $relations = [
+                'roles' => function ($query) {
+                    $query->select('id', 'name')
+                        ->with(['permissions' => function ($query) {
+                            $query->select('id', 'name');
+                        }]);
+                },
+            ];
+
+            if ($user->user_type === 'staff') {
+                $relations = array_merge($relations, [
+                    'employee.designation',
+                    'employee.branch',
+                    'employee.department',
+                    'employee.zonal',
+                    'employee.region',
+                    'employee.province',
+                ]);
+            }
+
+            $user->load($relations);
 
             if ($user->relationLoaded('roles')) {
                 $user->roles->each->makeHidden(['pivot']);
@@ -305,15 +346,15 @@ class AuthController extends Controller
                 'status' => 'success',
                 'message' => 'Profile updated successfully',
                 'data' => [
-                    'user' => $user
-                ]
+                    'user' => $user,
+                ],
             ], 200);
 
         } catch (\Throwable $th) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to update profile',
-                'error' => config('app.debug') ? $th->getMessage() : 'Internal server error'
+                'error' => config('app.debug') ? $th->getMessage() : 'Internal server error',
             ], 500);
         }
     }
