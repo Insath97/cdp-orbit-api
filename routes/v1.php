@@ -25,6 +25,7 @@ use App\Http\Controllers\V1\DatabaseController;
 use App\Http\Controllers\V1\EventController;
 use App\Http\Controllers\V1\NotificationsController;
 use App\Http\Controllers\V1\SettingController;
+use App\Http\Controllers\V1\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 /* public routes */
@@ -156,6 +157,9 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
 
     // Reports
     Route::get('reports/employee-hierarchy', [ReportController::class, 'employeeHierarchy']);
+
+    // Dashboard
+    Route::get('dashboard', [DashboardController::class, 'index']);
 
     // Database Management
     Route::prefix('database')->group(function () {

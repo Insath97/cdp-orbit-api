@@ -15,6 +15,9 @@ class SystemSettingSeeder extends Seeder
         $settings = [
             'daily_lead_count_target' => '2',
             'staff_password_change_limit' => '3',
+            'points_for_target_achievement' => '2',
+            'points_for_half_achievement' => '0.5',
+            'minus_points_for_no_leads' => '-1',
         ];
 
         foreach ($settings as $key => $value) {

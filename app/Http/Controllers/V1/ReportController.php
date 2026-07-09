@@ -13,6 +13,9 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
 
+use App\Models\SystemSetting;
+use Illuminate\Support\Carbon;
+
 class ReportController extends Controller implements HasMiddleware
 {
     use ActivityLogTrait;
@@ -24,7 +27,8 @@ class ReportController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('auth:api'),
-            new Middleware('permission:Report Hierarchy', ['only' => ['employeeHierarchy']]),
+            new Middleware('permission:Report Hierarchy', only: ['employeeHierarchy']),
+            new Middleware('permission:Report Points Achievement Matrix', only: ['pointsAchievementMatrix']),
         ];
     }
 
@@ -53,12 +57,13 @@ class ReportController extends Controller implements HasMiddleware
 
             // Determine which employees to include in the report
             if ($user->user_type === 'admin') {
-                // Admins see all active/inactive staff users
-                $employeesToReport = Employee::whereHas('user', function ($q) {
-                    $q->where('user_type', 'staff');
-                })->with(['designation', 'user'])->get();
+                // Admins see active staff users
+                $employeesToReport = Employee::active()
+                    ->whereHas('user', function ($q) {
+                        $q->where('user_type', 'staff');
+                    })->with(['designation', 'user'])->get();
             } else {
-                // Staff see their subordinates or themselves if they have none
+                // Staff see their active subordinates or themselves if they have none
                 $employee = $user->employee;
 
                 if (!$employee) {
@@ -70,6 +75,11 @@ class ReportController extends Controller implements HasMiddleware
 
                 // Get all direct and indirect subordinate employees recursively
                 $employeesToReport = $employee->getAllDescendantEmployees();
+
+                // Filter to only active employees
+                $employeesToReport = $employeesToReport->filter(function ($emp) {
+                    return $emp->is_active;
+                });
 
                 if ($employeesToReport->isEmpty()) {
                     $employeesToReport = collect([$employee]);
@@ -111,6 +121,7 @@ class ReportController extends Controller implements HasMiddleware
                     }
                     return [
                         'stage_id' => $stage->id,
+
                         'stage_name' => $stage->name,
                         'leads_count' => (int) $stageCount,
                     ];
@@ -137,6 +148,208 @@ class ReportController extends Controller implements HasMiddleware
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to retrieve employee hierarchy report',
+                'error' => config('app.debug') ? $th->getMessage() : 'Internal server error',
+            ], 500);
+        }
+    }
+
+    /**
+     * Display a points and daily achievement matrix report for employees.
+     */
+    public function pointsAchievementMatrix(Request $request): JsonResponse
+    {
+        try {
+            $user = auth('api')->user();
+
+            if (!$user) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Unauthorized access'
+                ], 401);
+            }
+
+            // Default to current date if dates are not provided
+            if (!$request->filled('start_date')) {
+                $request->merge(['start_date' => Carbon::now()->toDateString()]);
+            }
+            if (!$request->filled('end_date')) {
+                $request->merge(['end_date' => Carbon::now()->toDateString()]);
+            }
+
+            // Validate start and end dates
+            $request->validate([
+                'start_date' => 'required|date_format:Y-m-d',
+                'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+                'branch_id' => 'nullable|integer|exists:branches,id',
+            ]);
+
+            $startDate = $request->input('start_date');
+            $endDate = $request->input('end_date');
+
+            // Retrieve settings
+            $dailyTarget = (int) SystemSetting::getValue('daily_lead_count_target', 2);
+            $pointsTarget = (float) SystemSetting::getValue('points_for_target_achievement', 2.0);
+            $pointsHalf = (float) SystemSetting::getValue('points_for_half_achievement', 0.5);
+            $pointsZero = (float) SystemSetting::getValue('minus_points_for_no_leads', -1.0);
+
+            // Determine which employees to include in the report
+            if ($user->user_type === 'admin') {
+                $query = Employee::active()
+                    ->whereHas('user', function ($q) {
+                        $q->where('user_type', 'staff');
+                    })->with(['designation', 'user', 'branch']);
+
+                if ($request->filled('branch_id')) {
+                    $query->where('branch_id', $request->input('branch_id'));
+                }
+                $employeesToReport = $query->get();
+            } else {
+                $employee = $user->employee;
+
+                if (!$employee) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'The logged-in user does not have an employee profile associated with their account.'
+                    ], 404);
+                }
+
+                // Get all direct and indirect subordinate employees recursively
+                $subordinates = $employee->getAllDescendantEmployees();
+
+                // Filter to only active employees
+                $subordinates = $subordinates->filter(function ($emp) {
+                    return $emp->is_active;
+                });
+
+                // Prepend the logged-in employee themselves so they form the single root node of the tree
+                $employeesToReport = collect([$employee])->merge($subordinates);
+
+                if ($request->filled('branch_id')) {
+                    $branchId = $request->input('branch_id');
+                    $employeesToReport = $employeesToReport->filter(function ($emp) use ($branchId) {
+                        return $emp->branch_id == $branchId;
+                    });
+                }
+            }
+
+            // Extract employee user IDs
+            $reportUserIds = $employeesToReport->map(function ($emp) {
+                return $emp->user?->id;
+            })->filter()->toArray();
+
+            // Fetch lead counts per day per user
+            $leadsGrouped = collect();
+            if (!empty($reportUserIds)) {
+                $leadsGrouped = Lead::whereIn('created_by', $reportUserIds)
+                    ->whereBetween('created_at', [
+                        Carbon::parse($startDate)->startOfDay(),
+                        Carbon::parse($endDate)->endOfDay()
+                    ])
+                    ->select('created_by', DB::raw('DATE(created_at) as date'), DB::raw('count(*) as count'))
+                    ->groupBy('created_by', DB::raw('DATE(created_at)'))
+                    ->get();
+            }
+
+            // Map data for fast lookup: [user_id => [date => count]]
+            $leadsLookup = [];
+            foreach ($leadsGrouped as $row) {
+                $leadsLookup[$row->created_by][$row->date] = $row->count;
+            }
+
+            // Generate period dates
+            $period = new \DatePeriod(
+                new \DateTime($startDate),
+                new \DateInterval('P1D'),
+                (new \DateTime($endDate))->modify('+1 day')
+            );
+
+            $dateList = [];
+            foreach ($period as $date) {
+                $dateList[] = $date->format('Y-m-d');
+            }
+
+            $mappedEmployees = [];
+
+            foreach ($employeesToReport as $emp) {
+                $empUser = $emp->user;
+                $matrix = [];
+                $totalCompletedLeads = 0;
+                $totalPoints = 0.0;
+                $daysAchieved = 0;
+                $daysHalfAchieved = 0;
+                $daysNotAchieved = 0;
+
+                foreach ($dateList as $date) {
+                    $completedCount = 0;
+                    if ($empUser && isset($leadsLookup[$empUser->id][$date])) {
+                        $completedCount = (int) $leadsLookup[$empUser->id][$date];
+                    }
+
+                    $status = 'Not Achieved';
+                    $points = $pointsZero;
+
+                    if ($completedCount >= $dailyTarget) {
+                        $status = 'Achieved';
+                        $points = $pointsTarget;
+                        $daysAchieved++;
+                    } elseif ($completedCount > 0) {
+                        $status = 'Half Achieved';
+                        $points = $pointsHalf;
+                        $daysHalfAchieved++;
+                    } else {
+                        $daysNotAchieved++;
+                    }
+
+                    $totalCompletedLeads += $completedCount;
+                    $totalPoints += $points;
+
+                    $matrix[$date] = [
+                        'completed_leads' => $completedCount,
+                        'target_leads' => $dailyTarget,
+                        'status' => $status,
+                        'points' => $points,
+                    ];
+                }
+
+                $mappedEmployees[$emp->id] = [
+                    'id' => $emp->id,
+                    'reporting_manager_id' => $emp->reporting_manager_id,
+                    'employee_name' => $emp->f_name . ' ' . $emp->l_name,
+                    'employee_code' => $emp->employee_code,
+                    'designation' => $emp->designation?->name,
+                    'branch' => $emp->branch?->name,
+                    'total_completed_leads' => $totalCompletedLeads,
+                    'total_points' => $totalPoints,
+                    'days_achieved' => $daysAchieved,
+                    'days_half_achieved' => $daysHalfAchieved,
+                    'days_not_achieved' => $daysNotAchieved,
+                    'matrix' => $matrix,
+                    'children' => [],
+                ];
+            }
+
+            // Build hierarchical tree using references
+            $tree = [];
+            foreach ($mappedEmployees as $id => &$emp) {
+                $parentId = $emp['reporting_manager_id'];
+                if ($parentId && isset($mappedEmployees[$parentId])) {
+                    $mappedEmployees[$parentId]['children'][] = &$emp;
+                } else {
+                    $tree[] = &$emp;
+                }
+            }
+            unset($emp); // break the reference
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Points and daily achievement matrix report retrieved successfully',
+                'data' => $tree,
+            ], 200);
+
+        } catch (\Throwable $th) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to retrieve points achievement matrix report',
                 'error' => config('app.debug') ? $th->getMessage() : 'Internal server error',
             ], 500);
         }
