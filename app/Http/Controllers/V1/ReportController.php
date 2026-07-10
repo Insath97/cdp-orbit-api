@@ -127,7 +127,7 @@ class ReportController extends Controller implements HasMiddleware
                 });
             }
 
-            $employeesToReport = $employeesQuery->with(['designation', 'user'])->get();
+            $employeesToReport = $employeesQuery->with(['designation', 'user', 'branch', 'province', 'region', 'zonal', 'reportingManager'])->get();
 
             // If staff has no subordinates and filters didn't exclude them, fall back
             if ($user->user_type !== 'admin' && $employeesToReport->isEmpty() && !$request->filled('branch_id') && !$request->filled('department_id') && !$request->filled('designation_id') && !$request->filled('province_id') && !$request->filled('region_id') && !$request->filled('zonal_id') && !$request->filled('search')) {
@@ -194,6 +194,11 @@ class ReportController extends Controller implements HasMiddleware
                     'personal_leads_count' => (int) $leadsCount,
                     'subordinate_leads_count' => 0, // Computed below
                     'stage_details' => $stageDetails->values()->toArray(),
+                    'branch_name' => $emp->branch?->name,
+                    'province_name' => $emp->province?->name,
+                    'region_name' => $emp->region?->name,
+                    'zonal_name' => $emp->zonal?->name,
+                    'reporting_manager_name' => $emp->reportingManager ? ($emp->reportingManager->f_name . ' ' . $emp->reportingManager->l_name) : null,
                 ];
             }
 
