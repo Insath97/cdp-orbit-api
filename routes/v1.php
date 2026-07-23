@@ -26,6 +26,7 @@ use App\Http\Controllers\V1\EventController;
 use App\Http\Controllers\V1\NotificationsController;
 use App\Http\Controllers\V1\SettingController;
 use App\Http\Controllers\V1\DashboardController;
+use App\Http\Controllers\V1\ActivityLogController;
 use Illuminate\Support\Facades\Route;
 
 /* public routes */
@@ -175,5 +176,8 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
         Route::patch('{id}/read', [NotificationsController::class, 'markAsRead']);
         Route::post('mark-all-read', [NotificationsController::class, 'markAllAsRead']);
     });
+
+    // Activity Logs
+    Route::apiResource('logs', ActivityLogController::class)->only(['index', 'show']);
 
 });

@@ -155,6 +155,10 @@ class PermissionsSeeder extends Seeder
             /* System Setting Management */
             ['name' => 'Setting Index', 'group_name' => 'System Setting Management Permissions'],
             ['name' => 'Setting Update', 'group_name' => 'System Setting Management Permissions'],
+
+            /* Activity Log Management */
+            ['name' => 'ActivityLog Index', 'group_name' => 'Activity Log Management Permissions'],
+            ['name' => 'ActivityLog Show', 'group_name' => 'Activity Log Management Permissions'],
         ];
 
         foreach ($permissions as $permission) {

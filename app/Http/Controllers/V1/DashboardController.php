@@ -17,7 +17,7 @@ class DashboardController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $user = auth('api')->user();
+            $user = auth('api')->user(); 
 
             if (!$user) {
                 return response()->json([
