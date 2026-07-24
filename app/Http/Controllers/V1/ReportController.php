@@ -164,6 +164,9 @@ class ReportController extends Controller implements HasMiddleware
 
                 if ($empUser && isset($leadsGrouped[$empUser->id])) {
                     $userLeadsGrouped = $leadsGrouped[$empUser->id];
+                    $userLeadsGrouped = $userLeadsGrouped instanceof \stdClass
+                        ? collect([$userLeadsGrouped])
+                        : collect($userLeadsGrouped);
                     $userLeads = $userLeadsGrouped->pluck('count', 'status_id');
                     $leadsCount = $userLeadsGrouped->sum('count');
                 }
