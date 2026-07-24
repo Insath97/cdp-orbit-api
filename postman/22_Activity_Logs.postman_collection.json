@@ -1,0 +1,100 @@
+{
+    "info": {
+        "name": "CDP Orbit API - 22. Activity Logs",
+        "description": "Postman collection for 22. Activity Logs in CDP Orbit API v1.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "GET /logs (index)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/logs",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "logs"
+                    ],
+                    "query": [
+                        {
+                            "key": "search",
+                            "value": "",
+                            "description": "Search keyword"
+                        },
+                        {
+                            "key": "per_page",
+                            "value": "15",
+                            "description": "Items per page"
+                        }
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /logs/:log (show)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/logs/:log",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "logs",
+                        ":log"
+                    ],
+                    "query": [
+                        {
+                            "key": "search",
+                            "value": "",
+                            "description": "Search keyword"
+                        },
+                        {
+                            "key": "per_page",
+                            "value": "15",
+                            "description": "Items per page"
+                        }
+                    ]
+                }
+            },
+            "response": []
+        }
+    ]
+}

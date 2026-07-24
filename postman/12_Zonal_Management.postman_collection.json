@@ -1,0 +1,273 @@
+{
+    "info": {
+        "name": "CDP Orbit API - 12. Zonal (Zone) Management",
+        "description": "Postman collection for 12. Zonal (Zone) Management in CDP Orbit API v1.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "PATCH /zonals/:id/toggle-status (toggleStatus)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/zonals/:id/toggle-status",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "zonals",
+                        ":id",
+                        "toggle-status"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"name\": \"Colombo Zone\",\n    \"province_id\": 1\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /zonals/list (getZonalList)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/zonals/list",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "zonals",
+                        "list"
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /zonals (index)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/zonals",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "zonals"
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "POST /zonals (store)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/zonals",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "zonals"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"name\": \"Colombo Zone\",\n    \"province_id\": 1\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /zonals/:zonal (show)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/zonals/:zonal",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "zonals",
+                        ":zonal"
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "PUT /zonals/:zonal (update)",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/zonals/:zonal",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "zonals",
+                        ":zonal"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"name\": \"Colombo Zone\",\n    \"province_id\": 1\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "DELETE /zonals/:zonal (destroy)",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/zonals/:zonal",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "zonals",
+                        ":zonal"
+                    ]
+                }
+            },
+            "response": []
+        }
+    ]
+}

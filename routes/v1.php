@@ -139,6 +139,7 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
 
     // Leads
     Route::get('leads/metrics', [LeadController::class, 'getMetrics']);
+    Route::get('leads/export-by-employee', [LeadController::class, 'exportByEmployee']);
     Route::patch('leads/{id}/change-status', [LeadController::class, 'changeStatus']);
     Route::apiResource('leads', LeadController::class);
 

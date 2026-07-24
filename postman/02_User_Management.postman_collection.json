@@ -1,0 +1,352 @@
+{
+    "info": {
+        "name": "CDP Orbit API - 02. User Management",
+        "description": "Postman collection for 02. User Management in CDP Orbit API v1.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "POST /users/generate-from-employees (generateFromEmployees)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users/generate-from-employees",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users",
+                        "generate-from-employees"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"f_name\": \"Jane\",\n    \"l_name\": \"Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"user_type\": \"staff\",\n    \"employee_code\": \"EMP1001\",\n    \"id_type\": \"NIC\",\n    \"id_number\": \"951234567V\",\n    \"phone_primary\": \"0719876543\",\n    \"date_of_birth\": \"1995-05-15\",\n    \"employee_type\": \"permanent\",\n    \"role\": \"Staff\"\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /users/staff-list (getStaffList)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users/staff-list",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users",
+                        "staff-list"
+                    ],
+                    "query": [
+                        {
+                            "key": "search",
+                            "value": "",
+                            "description": "Search keyword"
+                        },
+                        {
+                            "key": "per_page",
+                            "value": "15",
+                            "description": "Items per page"
+                        }
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "PATCH /users/:id/toggle-status (toggleStatus)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users/:id/toggle-status",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users",
+                        ":id",
+                        "toggle-status"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"f_name\": \"Jane\",\n    \"l_name\": \"Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"user_type\": \"staff\",\n    \"employee_code\": \"EMP1001\",\n    \"id_type\": \"NIC\",\n    \"id_number\": \"951234567V\",\n    \"phone_primary\": \"0719876543\",\n    \"date_of_birth\": \"1995-05-15\",\n    \"employee_type\": \"permanent\",\n    \"role\": \"Staff\"\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /users (index)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users"
+                    ],
+                    "query": [
+                        {
+                            "key": "search",
+                            "value": "",
+                            "description": "Search keyword"
+                        },
+                        {
+                            "key": "per_page",
+                            "value": "15",
+                            "description": "Items per page"
+                        }
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "POST /users (store)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"f_name\": \"Jane\",\n    \"l_name\": \"Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"user_type\": \"staff\",\n    \"employee_code\": \"EMP1001\",\n    \"id_type\": \"NIC\",\n    \"id_number\": \"951234567V\",\n    \"phone_primary\": \"0719876543\",\n    \"date_of_birth\": \"1995-05-15\",\n    \"employee_type\": \"permanent\",\n    \"role\": \"Staff\"\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /users/:user (show)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users/:user",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users",
+                        ":user"
+                    ],
+                    "query": [
+                        {
+                            "key": "search",
+                            "value": "",
+                            "description": "Search keyword"
+                        },
+                        {
+                            "key": "per_page",
+                            "value": "15",
+                            "description": "Items per page"
+                        }
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "PUT /users/:user (update)",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users/:user",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users",
+                        ":user"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"f_name\": \"Jane\",\n    \"l_name\": \"Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"user_type\": \"staff\",\n    \"employee_code\": \"EMP1001\",\n    \"id_type\": \"NIC\",\n    \"id_number\": \"951234567V\",\n    \"phone_primary\": \"0719876543\",\n    \"date_of_birth\": \"1995-05-15\",\n    \"employee_type\": \"permanent\",\n    \"role\": \"Staff\"\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "DELETE /users/:user (destroy)",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/users/:user",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "users",
+                        ":user"
+                    ]
+                }
+            },
+            "response": []
+        }
+    ]
+}

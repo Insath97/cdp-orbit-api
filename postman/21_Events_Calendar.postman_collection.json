@@ -1,0 +1,195 @@
+{
+    "info": {
+        "name": "CDP Orbit API - 21. Events & Calendar",
+        "description": "Postman collection for 21. Events & Calendar in CDP Orbit API v1.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "GET /events (index)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/events",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "events"
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "POST /events (store)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/events",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "events"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"title\": \"Team Meeting\",\n    \"start_time\": \"2026-07-25 10:00:00\",\n    \"end_time\": \"2026-07-25 11:00:00\"\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "GET /events/:event (show)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/events/:event",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "events",
+                        ":event"
+                    ]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "PUT /events/:event (update)",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/events/:event",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "events",
+                        ":event"
+                    ]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"title\": \"Team Meeting\",\n    \"start_time\": \"2026-07-25 10:00:00\",\n    \"end_time\": \"2026-07-25 11:00:00\"\n}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "DELETE /events/:event (destroy)",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{auth_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/events/:event",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "events",
+                        ":event"
+                    ]
+                }
+            },
+            "response": []
+        }
+    ]
+}

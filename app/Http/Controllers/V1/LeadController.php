@@ -31,6 +31,7 @@ class LeadController extends Controller implements HasMiddleware
             new Middleware('permission:Lead Update', ['only' => ['update']]),
             new Middleware('permission:Lead Delete', ['only' => ['destroy']]),
             new Middleware('permission:Lead Change Status', ['only' => ['changeStatus']]),
+            new Middleware('permission:Lead Export', ['only' => ['exportByEmployee']]),
         ];
     }
 
@@ -434,6 +435,199 @@ class LeadController extends Controller implements HasMiddleware
             return response()->json([
                 'status' => 'error',
                 'message' => 'Failed to change lead status',
+                'error' => config('app.debug') ? $th->getMessage() : 'Internal server error',
+            ], 500);
+        }
+    }
+
+    /**
+     * Export leads by employee search (staff code, RT code / NIC, name) or export ALL leads for ALL employees if no search is provided.
+     */
+    public function exportByEmployee(Request $request)
+    {
+        try {
+            $user = auth('api')->user();
+
+            $search = $request->get('employee_search') ?? $request->get('search') ?? $request->get('employee_code') ?? $request->get('id_number');
+            $employeeId = $request->get('employee_id');
+            $startDate = $request->get('start_date');
+            $endDate = $request->get('end_date');
+            $format = strtolower($request->get('format', 'csv'));
+
+            $leadQuery = Lead::with([
+                'status:id,name,color_code',
+                'group:id,name',
+                'creator:id,name,username,email,employee_id',
+                'creator.employee:id,f_name,l_name,employee_code,id_number,branch_id',
+                'creator.employee.branch:id,name',
+            ]);
+
+            $searchedEmployees = collect();
+
+            // If a specific employee search or ID is provided, filter by employee(s)
+            if ($search || $employeeId) {
+                $employeeQuery = \App\Models\Employee::query();
+
+                if ($employeeId) {
+                    $employeeQuery->where('id', $employeeId);
+                } else {
+                    $employeeQuery->where(function (Builder $q) use ($search) {
+                        $q->where('employee_code', $search)
+                          ->orWhere('id_number', $search)
+                          ->orWhere('full_name', 'like', "%{$search}%")
+                          ->orWhere('f_name', 'like', "%{$search}%")
+                          ->orWhere('l_name', 'like', "%{$search}%")
+                          ->orWhere('email', $search)
+                          ->orWhereHas('user', function ($uq) use ($search) {
+                              $uq->where('username', $search)
+                                ->orWhere('email', $search)
+                                ->orWhere('name', 'like', "%{$search}%");
+                          });
+                    });
+                }
+
+                $searchedEmployees = $employeeQuery->with(['user', 'branch', 'department', 'designation'])->get();
+
+                if ($searchedEmployees->isEmpty()) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => "No employee found matching search: '{$search}'",
+                    ], 404);
+                }
+
+                $userIds = $searchedEmployees->map(function ($emp) {
+                    return $emp->user?->id;
+                })->filter()->toArray();
+
+                if (empty($userIds)) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'The searched employee does not have an active user account associated with them.',
+                    ], 404);
+                }
+
+                $leadQuery->whereIn('created_by', $userIds);
+            }
+
+            // Staff hierarchy scoping (if staff user without Lead View All / Super Admin)
+            if ($user->user_type === 'staff' && ! $user->hasRole('Super Admin') && ! $user->hasPermissionTo('Lead View All')) {
+                $allowedIds = array_merge([$user->id], $user->getAllDescendantIds());
+                $leadQuery->whereIn('created_by', $allowedIds);
+            }
+
+            // Date range filtering
+            if ($startDate) {
+                $leadQuery->where('created_at', '>=', \Carbon\Carbon::parse($startDate)->startOfDay());
+            }
+
+            if ($endDate) {
+                $leadQuery->where('created_at', '<=', \Carbon\Carbon::parse($endDate)->endOfDay());
+            }
+
+            $leads = $leadQuery->orderBy('created_at', 'desc')->get();
+
+            // Calculate per-employee breakdown summary
+            $employeeSummary = $leads->groupBy(function ($lead) {
+                return $lead->creator?->employee?->employee_code ?? ('USER_'.$lead->created_by);
+            })->map(function ($employeeLeads, $code) {
+                $firstLead = $employeeLeads->first();
+                $creatorEmp = $firstLead->creator?->employee;
+
+                return [
+                    'employee_code' => $creatorEmp?->employee_code ?? $code,
+                    'employee_name' => $creatorEmp ? trim($creatorEmp->f_name.' '.$creatorEmp->l_name) : ($firstLead->creator?->name ?? 'Unknown'),
+                    'id_number' => $creatorEmp?->id_number ?? 'N/A',
+                    'branch' => $creatorEmp?->branch?->name ?? 'N/A',
+                    'leads_count' => $employeeLeads->count(),
+                ];
+            })->values();
+
+            $logSearchContext = $search ? "for employee search '{$search}'" : "for all employees";
+            $this->logActivity('EXPORT', 'Lead', "Exported {$leads->count()} leads {$logSearchContext}", [
+                'employee_search' => $search ?? 'ALL',
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'leads_count' => $leads->count(),
+                'employees_count' => $employeeSummary->count(),
+                'format' => $format,
+            ]);
+
+            if ($format === 'json') {
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Leads exported successfully',
+                    'data' => [
+                        'filter' => [
+                            'employee_search' => $search ?? 'ALL',
+                            'start_date' => $startDate,
+                            'end_date' => $endDate,
+                        ],
+                        'total_leads_count' => $leads->count(),
+                        'total_employees_count' => $employeeSummary->count(),
+                        'employee_summary' => $employeeSummary,
+                        'leads' => $leads,
+                    ],
+                ], 200);
+            }
+
+            // Return Streamed CSV Download
+            $slug = $search ? preg_replace('/[^A-Za-z0-9_-]/', '', $search) : 'all_employees';
+            $csvFileName = "leads_export_{$slug}_".now()->format('Ymd_His').'.csv';
+
+            $headers = [
+                'Content-Type' => 'text/csv',
+                'Content-Disposition' => "attachment; filename=\"{$csvFileName}\"",
+                'Pragma' => 'no-cache',
+                'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+                'Expires' => '0',
+            ];
+
+            $callback = function () use ($leads) {
+                $file = fopen('php://output', 'w');
+                // UTF-8 BOM for Excel
+                fputs($file, "\xEF\xBB\xBF");
+
+                // CSV Headers
+                fputcsv($file, [
+                    'Lead ID',
+                    'Lead Name',
+                    'Phone',
+                    'Email',
+                    'Status',
+                    'Group/Branch',
+                    'Employee Name',
+                    'Employee Code',
+                    'RT Code / NIC',
+                    'Employee Branch',
+                    'Created At',
+                ]);
+
+                foreach ($leads as $lead) {
+                    $creatorEmp = $lead->creator?->employee;
+                    fputcsv($file, [
+                        $lead->id,
+                        $lead->name ?? '',
+                        $lead->phone ?? '',
+                        $lead->email ?? '',
+                        $lead->status?->name ?? '',
+                        $lead->group?->name ?? '',
+                        $creatorEmp ? trim($creatorEmp->f_name.' '.$creatorEmp->l_name) : ($lead->creator?->name ?? ''),
+                        $creatorEmp?->employee_code ?? '',
+                        $creatorEmp?->id_number ?? '',
+                        $creatorEmp?->branch?->name ?? '',
+                        $lead->created_at ? $lead->created_at->format('Y-m-d H:i:s') : '',
+                    ]);
+                }
+
+                fclose($file);
+            };
+
+            return response()->stream($callback, 200, $headers);
+
+        } catch (\Throwable $th) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to export leads',
                 'error' => config('app.debug') ? $th->getMessage() : 'Internal server error',
             ], 500);
         }

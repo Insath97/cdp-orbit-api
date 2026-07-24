@@ -110,6 +110,7 @@ class PermissionsSeeder extends Seeder
             ['name' => 'Lead Delete', 'group_name' => 'Lead Management Permissions'],
             ['name' => 'Lead Change Status', 'group_name' => 'Lead Management Permissions'],
             ['name' => 'Lead View All', 'group_name' => 'Lead Management Permissions'],
+            ['name' => 'Lead Export', 'group_name' => 'Lead Management Permissions'],
 
             /* Announcement Management */
             ['name' => 'Announcement Index', 'group_name' => 'Announcement Management Permissions'],
