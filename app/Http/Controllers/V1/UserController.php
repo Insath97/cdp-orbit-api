@@ -160,6 +160,12 @@ class UserController extends Controller implements HasMiddleware
 
             $users = $query->paginate($perPage);
 
+            $this->logActivity('INDEX', 'User', 'Retrieved users list', [
+                'search' => $request->get('search'),
+                'user_type' => $request->get('user_type'),
+                'page' => $request->get('page', 1),
+            ]);
+
             // Transform data to hide pivot
             $users->getCollection()->transform(function ($user) {
                 $userData = $user->toArray();
@@ -367,6 +373,8 @@ class UserController extends Controller implements HasMiddleware
                     unset($role['pivot']);
                 }
             }
+
+            $this->logActivity('SHOW', 'User', "Viewed user details for: {$user->username}", ['user_id' => $user->id]);
 
             return response()->json([
                 'status' => 'success',

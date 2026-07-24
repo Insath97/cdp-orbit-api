@@ -22,16 +22,22 @@ class ActivityLogController extends Controller implements HasMiddleware
     }
 
     /**
-     * Display a listing of activity logs.
+     * Display a listing of activity logs (Get All).
      */
     public function index(Request $request)
     {
         try {
-            $perPage = $request->get('per_page', 15);
-            $query = ActivityLog::with(['user:id,name,username,email']);
+            $perPage = (int) $request->get('per_page', 15);
+            $sortBy = $request->get('sort_by', 'created_at');
+            $order = strtolower($request->get('order', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+            $query = ActivityLog::with([
+                'user:id,name,username,email,employee_id',
+                'user.employee:id,f_name,l_name,employee_code'
+            ]);
 
             // Full-text search across columns & user relationships
-            if ($request->has('search') && $request->search !== '') {
+            if ($request->filled('search')) {
                 $search = $request->search;
                 $query->where(function ($q) use ($search) {
                     $q->where('action', 'like', "%{$search}%")
@@ -47,36 +53,41 @@ class ActivityLogController extends Controller implements HasMiddleware
                 });
             }
 
-            // Direct filter by user
-            if ($request->has('user_id') && $request->user_id !== '') {
+            // Direct filter by user ID
+            if ($request->filled('user_id')) {
                 $query->where('user_id', $request->user_id);
             }
 
             // Direct filter by action
-            if ($request->has('action') && $request->action !== '') {
+            if ($request->filled('action')) {
                 $query->where('action', strtoupper($request->action));
             }
 
             // Direct filter by module
-            if ($request->has('module') && $request->module !== '') {
+            if ($request->filled('module')) {
                 $query->where('module', $request->module);
             }
 
             // Direct filter by level
-            if ($request->has('level') && $request->level !== '') {
+            if ($request->filled('level')) {
                 $query->where('level', strtolower($request->level));
             }
 
-            // Date filtering
-            if ($request->has('start_date') && $request->start_date !== '') {
+            // Direct filter by IP address
+            if ($request->filled('ip_address')) {
+                $query->where('ip_address', $request->ip_address);
+            }
+
+            // Date range filtering
+            if ($request->filled('start_date')) {
                 $query->whereDate('created_at', '>=', $request->start_date);
             }
 
-            if ($request->has('end_date') && $request->end_date !== '') {
+            if ($request->filled('end_date')) {
                 $query->whereDate('created_at', '<=', $request->end_date);
             }
 
-            $logs = $query->orderBy('created_at', 'desc')->paginate($perPage);
+            $logs = $query->orderBy($sortBy, $order)->paginate($perPage);
 
             return response()->json([
                 'status' => 'success',
@@ -94,12 +105,16 @@ class ActivityLogController extends Controller implements HasMiddleware
     }
 
     /**
-     * Display the specified activity log.
+     * Display the specified activity log by ID (Get By ID).
      */
     public function show(string $id)
     {
         try {
-            $log = ActivityLog::with(['user:id,name,username,email'])->find($id);
+            $log = ActivityLog::with([
+                'user:id,name,username,email,employee_id',
+                'user.employee:id,f_name,l_name,employee_code,designation_id',
+                'user.employee.designation:id,name'
+            ])->find($id);
 
             if (!$log) {
                 return response()->json([

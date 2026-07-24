@@ -96,6 +96,13 @@ class LeadController extends Controller implements HasMiddleware
 
             $leads = $query->orderBy('created_at', 'desc')->paginate($perPage);
 
+            $this->logActivity('INDEX', 'Lead', 'Retrieved leads list', [
+                'search' => $request->get('search'),
+                'status_id' => $request->get('status_id'),
+                'group_id' => $request->get('group_id'),
+                'page' => $request->get('page', 1),
+            ]);
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Leads retrieved successfully',
@@ -252,6 +259,8 @@ class LeadController extends Controller implements HasMiddleware
                     'message' => 'Unauthorized access to this lead',
                 ], 403);
             }
+
+            $this->logActivity('SHOW', 'Lead', "Viewed lead details for: {$lead->name}", ['lead_id' => $lead->id]);
 
             return response()->json([
                 'status' => 'success',

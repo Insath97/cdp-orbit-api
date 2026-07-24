@@ -85,6 +85,14 @@ class AuthController extends Controller
 
             $user->updateLastLogin($request->ip());
 
+            $this->logActivity('LOGIN', 'Auth', "User {$user->username} logged in successfully from IP: {$request->ip()}", [
+                'user_id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+
             $cookie = cookie(
                 'auth_token',
                 $token,
@@ -138,6 +146,15 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         try {
+            $user = auth('api')->user();
+            if ($user) {
+                $this->logActivity('LOGOUT', 'Auth', "User {$user->username} logged out successfully", [
+                    'user_id' => $user->id,
+                    'username' => $user->username,
+                    'ip_address' => $request->ip(),
+                ]);
+            }
+
             // Logout the user (invalidates the token)
             Auth::guard('api')->logout();
 

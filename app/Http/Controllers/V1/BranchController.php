@@ -54,6 +54,11 @@ class BranchController extends Controller implements HasMiddleware
 
             $branches = $query->paginate($perPage);
 
+            $this->logActivity('INDEX', 'Branch', 'Retrieved branches list', [
+                'search' => $request->get('search'),
+                'page' => $request->get('page', 1),
+            ]);
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Branches retrieved successfully',
@@ -102,6 +107,8 @@ class BranchController extends Controller implements HasMiddleware
                     'message' => 'Branch not found'
                 ], 404);
             }
+
+            $this->logActivity('SHOW', 'Branch', "Viewed branch details for: {$branch->name}", ['id' => $branch->id]);
 
             return response()->json([
                 'status' => 'success',

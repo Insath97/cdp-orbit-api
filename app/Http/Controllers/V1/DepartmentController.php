@@ -49,6 +49,11 @@ class DepartmentController extends Controller implements HasMiddleware
 
             $departments = $query->orderBy('name', 'asc')->paginate($perPage);
 
+            $this->logActivity('INDEX', 'Department', 'Retrieved departments list', [
+                'search' => $request->get('search'),
+                'page' => $request->get('page', 1),
+            ]);
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Departments retrieved successfully',
@@ -102,6 +107,8 @@ class DepartmentController extends Controller implements HasMiddleware
                     'message' => 'Department not found',
                 ], 404);
             }
+
+            $this->logActivity('SHOW', 'Department', "Viewed department details for: {$department->name}", ['id' => $department->id]);
 
             return response()->json([
                 'status' => 'success',

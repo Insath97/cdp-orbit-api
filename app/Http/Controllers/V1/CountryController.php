@@ -45,6 +45,11 @@ class CountryController extends Controller implements HasMiddleware
 
             $countries = $query->orderBy('name', 'asc')->paginate($perPage);
 
+            $this->logActivity('INDEX', 'Country', 'Retrieved countries list', [
+                'search' => $request->get('search'),
+                'page' => $request->get('page', 1),
+            ]);
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Countries retrieved successfully',
@@ -98,6 +103,8 @@ class CountryController extends Controller implements HasMiddleware
                     'message' => 'Country not found',
                 ], 404);
             }
+
+            $this->logActivity('SHOW', 'Country', "Viewed country details for: {$country->name}", ['id' => $country->id]);
 
             return response()->json([
                 'status' => 'success',
