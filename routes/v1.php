@@ -159,6 +159,7 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
 
     // Reports
     Route::get('reports/employee-hierarchy', [ReportController::class, 'employeeHierarchy']);
+    Route::get('reports/employee-hierarchy-tree', [ReportController::class, 'employeeHierarchyTree']);
 
     // Dashboard
     Route::get('dashboard', [DashboardController::class, 'index']);

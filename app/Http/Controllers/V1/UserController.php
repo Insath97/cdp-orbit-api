@@ -619,6 +619,12 @@ class UserController extends Controller implements HasMiddleware
             $user->is_active = ! $user->is_active;
             $user->save();
 
+            // Synchronize status with employee profile if it exists
+            if ($user->employee) {
+                $user->employee->is_active = $user->is_active;
+                $user->employee->save();
+            }
+
             $this->logActivity('TOGGLE_STATUS', 'User', "Toggled user status: {$user->username} (".($user->is_active ? 'Active' : 'Inactive').')');
 
             return response()->json([
