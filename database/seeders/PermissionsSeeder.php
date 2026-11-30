@@ -141,6 +141,9 @@ class PermissionsSeeder extends Seeder
             ['name' => 'Import Index', 'group_name' => 'Import Management Permissions'],
             ['name' => 'Bulk Import', 'group_name' => 'Import Management Permissions'],
 
+            /* Table Export Management */
+            ['name' => 'Table Export', 'group_name' => 'Table Export Management Permissions'],
+
             /* Report Management */
             ['name' => 'Report Hierarchy', 'group_name' => 'Report Management Permissions'],
 

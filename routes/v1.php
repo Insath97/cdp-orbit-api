@@ -20,6 +20,7 @@ use App\Http\Controllers\V1\UserController;
 use App\Http\Controllers\V1\ZonalController;
 use App\Http\Controllers\V1\SmsTemplateController;
 use App\Http\Controllers\V1\ImportController;
+use App\Http\Controllers\V1\TableExportController;
 use App\Http\Controllers\V1\ReportController;
 use App\Http\Controllers\V1\DatabaseController;
 use App\Http\Controllers\V1\EventController;
@@ -51,6 +52,13 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
         Route::get('tables', [ImportController::class, 'index']);
         Route::post('{table}', [ImportController::class, 'import']);
         Route::get('template/{table}', [ImportController::class, 'downloadTemplate']);
+    });
+
+    // Table Export
+    Route::prefix('export')->group(function () {
+        Route::get('tables', [TableExportController::class, 'index']);
+        Route::get('tables/{table}/columns', [TableExportController::class, 'columns']);
+        Route::get('{table}', [TableExportController::class, 'export']);
     });
 
     Route::get('permissions/list', [PermissionController::class, 'getPermissionList']);
