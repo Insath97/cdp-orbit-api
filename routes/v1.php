@@ -72,12 +72,13 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
     Route::patch('users/{id}/toggle-status', [UserController::class, 'toggleStatus']);
     Route::apiResource('users', UserController::class);
 
-    // Countries
-    Route::apiResource('countries', CountryController::class);
+    // Countries (static routes must be registered before the resource so
+    // "countries/list" is not captured by "countries/{country}")
     Route::prefix('countries')->group(function () {
         Route::patch('{id}/toggle-status', [CountryController::class, 'toggleStatus']);
         Route::get('list', [CountryController::class, 'getActiveList']);
     });
+    Route::apiResource('countries', CountryController::class);
 
     // Provinces
     Route::prefix('provinces')->group(function () {
