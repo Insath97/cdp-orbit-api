@@ -21,11 +21,13 @@ class StatusController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:Status Index', ['only' => ['index', 'show', 'getActiveList']]),
-            new Middleware('permission:Status Create', ['only' => ['store']]),
-            new Middleware('permission:Status Update', ['only' => ['update', 'reorder']]),
-            new Middleware('permission:Status Delete', ['only' => ['destroy']]),
-            new Middleware('permission:Status Toggle Status', ['only' => ['toggleStatus']]),
+            new Middleware('permission:Status Index', only: ['index', 'show']),
+            // Dropdown lookup: also needed by the SMS template form, Leads and Reports pages
+            new Middleware('permission:Status Index|SmsTemplate Index|Lead Index|Report Hierarchy', only: ['getActiveList']),
+            new Middleware('permission:Status Create', only: ['store']),
+            new Middleware('permission:Status Update', only: ['update', 'reorder']),
+            new Middleware('permission:Status Delete', only: ['destroy']),
+            new Middleware('permission:Status Toggle Status', only: ['toggleStatus']),
         ];
     }
 

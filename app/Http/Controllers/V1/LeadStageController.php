@@ -23,12 +23,14 @@ class LeadStageController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:LeadStage Index', ['only' => ['index', 'show', 'getStageList']]),
-            new Middleware('permission:LeadStage Create', ['only' => ['store']]),
-            new Middleware('permission:LeadStage Update', ['only' => ['update']]),
-            new Middleware('permission:LeadStage Delete', ['only' => ['destroy']]),
-            new Middleware('permission:LeadStage Toggle Status', ['only' => ['toggleStatus']]),
-            new Middleware('permission:LeadStage Reorder', ['only' => ['reorder']]),
+            new Middleware('permission:LeadStage Index', only: ['index', 'show']),
+            // Dropdown lookup: also needed by the lead status form, Leads and Reports pages
+            new Middleware('permission:LeadStage Index|Status Index|Lead Index|Report Hierarchy', only: ['getStageList']),
+            new Middleware('permission:LeadStage Create', only: ['store']),
+            new Middleware('permission:LeadStage Update', only: ['update']),
+            new Middleware('permission:LeadStage Delete', only: ['destroy']),
+            new Middleware('permission:LeadStage Toggle Status', only: ['toggleStatus']),
+            new Middleware('permission:LeadStage Reorder', only: ['reorder']),
         ];
     }
 
