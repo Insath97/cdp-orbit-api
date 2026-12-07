@@ -7,6 +7,7 @@ use App\Http\Controllers\V1\CampaignController;
 use App\Http\Controllers\V1\CountryController;
 use App\Http\Controllers\V1\DepartmentController;
 use App\Http\Controllers\V1\DesignationController;
+use App\Http\Controllers\V1\EmployeeController;
 use App\Http\Controllers\V1\GroupController;
 use App\Http\Controllers\V1\LeadController;
 use App\Http\Controllers\V1\LeadStageController;
@@ -120,6 +121,13 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
         Route::patch('{id}/toggle-status', [DesignationController::class, 'toggleStatus']);
     });
     Route::apiResource('designations', DesignationController::class);
+
+    // Employees
+    Route::prefix('employees')->group(function () {
+        Route::get('list', [EmployeeController::class, 'getEmployeeList']);
+        Route::patch('{id}/toggle-status', [EmployeeController::class, 'toggleStatus']);
+    });
+    Route::apiResource('employees', EmployeeController::class);
 
     // Groups
     Route::prefix('groups')->group(function () {

@@ -81,6 +81,13 @@ class PermissionsSeeder extends Seeder
             ['name' => 'Designation Delete', 'group_name' => 'Designation Management Permissions'],
             ['name' => 'Designation Toggle Status', 'group_name' => 'Designation Management Permissions'],
 
+            /* Employee Management */
+            ['name' => 'Employee Index', 'group_name' => 'Employee Management Permissions'],
+            ['name' => 'Employee Create', 'group_name' => 'Employee Management Permissions'],
+            ['name' => 'Employee Update', 'group_name' => 'Employee Management Permissions'],
+            ['name' => 'Employee Delete', 'group_name' => 'Employee Management Permissions'],
+            ['name' => 'Employee Toggle Status', 'group_name' => 'Employee Management Permissions'],
+
             /* Group Management */
             ['name' => 'Group Index', 'group_name' => 'Group Management Permissions'],
             ['name' => 'Group Create', 'group_name' => 'Group Management Permissions'],
